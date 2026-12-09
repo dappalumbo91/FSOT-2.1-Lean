@@ -8,7 +8,7 @@ These notes sit beside the freeze files. The files they describe were not edited
 
 ## Two mapping freezes
 
-`predictions/toe_prereg_freeze.json` (`TOE-PREREG-20260909`, frozen 2026-09-09T16:11:09.786611+00:00) is the sector preregistration hashed against pin D1D38A. It was not edited.
+`predictions/toe_prereg_freeze.json` (`TOE-PREREG-20260909`, frozen 2026-09-09T16:11:09.786611+00:00) is the sector preregistration hashed against pin D1D38A. Commit `0e4e65c8` (2026-09-09) rewrote the earlier `TOE-PREREG-20260806` record in this file in place, changing the freeze_id, frozen_at, five file pins and bundle_sha256; the 14 sector predictions are unchanged. The Kaggle copies `kaggle/fsot-prediction-monitor/dataset/toe_prereg_freeze.json` and `kaggle/fsot-prediction-monitor/kernel/toe_prereg_freeze.json` preserve `TOE-PREREG-20260806`.
 
 `predictions/domain_freezes/AEB2AD_mapping.json` is a new freeze of the current core and extension mapping (407 domains) at live pin AEB2AD. `mapping_sha256` is `a2161f46bf7e805b7097d86732065988be42648bff33bf675ad9525f55f7b26b`, authority SHA-256 `aeb2adad6e80f487772c5df90a2e3dda71624ab831a6a83b94ab471ac9aac170`, frozen at 2026-10-02T05:13:52.330636+00:00. Both freezes stay.
 

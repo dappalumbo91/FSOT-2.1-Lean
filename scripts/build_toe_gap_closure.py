@@ -47,6 +47,40 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _lf_bytes(data: bytes) -> bytes:
+    """Return data with every CRLF or lone CR line ending converted to LF."""
+    return data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
+def _line_ending_kind(data: bytes) -> str:
+    """Classify the line endings in data: lf, crlf, cr, mixed, or none."""
+    crlf = data.count(b"\r\n")
+    lf = data.count(b"\n") - crlf
+    cr = data.count(b"\r") - crlf
+    kinds = [k for k, n in (("crlf", crlf), ("lf", lf), ("cr", cr)) if n]
+    if not kinds:
+        return "none"
+    if len(kinds) == 1:
+        return kinds[0]
+    return "mixed"
+
+
+def _display_path(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def _prereg_freeze_record_path(freeze_id: str) -> Path:
+    """Each freeze generation gets its own id-named record file.
+
+    TOE-PREREG-20261209 -> predictions/toe_prereg_freeze_20261209.json
+    """
+    suffix = freeze_id.removeprefix("TOE-PREREG-")
+    return ROOT / "predictions" / f"toe_prereg_freeze_{suffix}.json"
+
+
 def _err(c: float, m: float) -> float:
     return 100.0 * abs(c - m) / max(abs(m), 1e-15)
 
@@ -630,11 +664,14 @@ def freeze_prereg() -> dict:
     frozen = []
     for path in files:
         if path.exists():
+            raw = path.read_bytes()
             frozen.append(
                 {
                     "path": str(path.relative_to(ROOT)).replace("\\", "/"),
-                    "sha256": _sha256_file(path),
-                    "bytes": path.stat().st_size,
+                    "sha256": hashlib.sha256(raw).hexdigest(),
+                    "bytes": len(raw),
+                    "line_ending": _line_ending_kind(raw),
+                    "sha256_lf": hashlib.sha256(_lf_bytes(raw)).hexdigest(),
                 }
             )
 
@@ -761,10 +798,25 @@ def freeze_prereg() -> dict:
         "files": frozen,
         "bundle_sha256": None,
     }
+    slate["line_ending_note"] = (
+        "Each files[] pin records line_ending, the line ending of the bytes sha256 was "
+        "taken over (lf, crlf, cr, mixed, or none), and sha256_lf, the SHA-256 of the same "
+        "content with every line ending converted to LF."
+    )
     # Hash the slate body without circular self-hash
     body = json.dumps({k: v for k, v in slate.items() if k != "bundle_sha256"}, sort_keys=True, allow_nan=False).encode()
     slate["bundle_sha256"] = hashlib.sha256(body).hexdigest()
-    OUT_PREREG_FREEZE.write_text(json.dumps(slate, indent=2, allow_nan=False), encoding="utf-8")
+    out_path = _prereg_freeze_record_path(slate["freeze_id"])
+    try:
+        # Exclusive create: never overwrite an existing freeze record.
+        with open(out_path, "xb") as fh:
+            fh.write(json.dumps(slate, indent=2, allow_nan=False).encode("utf-8"))
+    except FileExistsError:
+        print(
+            f"  prereg freeze record {_display_path(out_path)} already exists; "
+            "not overwritten. A new freeze needs a new freeze_id."
+        )
+        return json.loads(out_path.read_text(encoding="utf-8"))
     return slate
 
 
