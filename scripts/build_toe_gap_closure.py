@@ -13,6 +13,7 @@ import math
 import sys
 import urllib.request
 from datetime import datetime, timezone
+from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,44 +69,130 @@ def _line_ending_kind(data: bytes) -> str:
 
 # --- Freeze rule (approved by Damian Dec 9, 2026) -----------------------------------
 # A new freeze may only be made when it is better than the newest freeze. Better means a
-# strictly lower total miss: the sum of z^2 over all predictions that carry a z. The z is the
-# repo's own per-observable z, `sigma_equivalent` in data/contested_observables_closure.json
-# (scientific_measurement_lib.sigma_equivalent: effective error % / reference uncertainty %).
-# No new z is defined here. Exactly equal totals are not better.
+# strictly lower total miss: the sum of z^2 over all predictions. Exactly equal totals are not
+# better.
+# z for an observable is, in this order:
+#   1. the repo's own `sigma_equivalent` in data/contested_observables_closure.json
+#      (scientific_measurement_lib.sigma_equivalent: effective error % / reference uncertainty %)
+#      when it is present, or else
+#   2. computed here: z = (FSOT prediction - measured value) / the measurement's printed
+#      uncertainty, using the sourced measurement in data/freeze_z_sources.json (approved by
+#      Damian Dec 9, 2026). The prediction is the observable's own frozen `computed` value.
+#      For an asymmetric uncertainty the side facing the prediction is used. Uncertainties are
+#      never combined. Or else
+#   3. recorded as not computable, with the reason, and the freeze goes ahead.
 MISS_Z_SOURCE = "data/contested_observables_closure.json"
+MISS_Z_FILL_SOURCE = "data/freeze_z_sources.json"
+MISS_METHOD = "sigma_equivalent+sourced_fill_v1"
 MISS_Z_SOURCE_NOTE = (
     "observables[].sigma_equivalent in data/contested_observables_closure.json "
     "(scientific_measurement_lib.sigma_equivalent = effective error % / reference uncertainty %). "
-    "Observables with sigma_equivalent null carry no z and are listed in without_z."
+    "Where it is null, z = (FSOT prediction - measured) / the measurement's printed uncertainty, "
+    "from the sourced measurement in data/freeze_z_sources.json, with the observable's frozen "
+    "`computed` value as the prediction. An observable with no sourced measurement is listed in "
+    "not_computable with the reason."
 )
 MISS_RULE_NOTE = (
     "Approved by Damian Dec 9, 2026: a freeze may only be made when its total miss, the sum of "
-    "z^2 over all predictions that carry a z, is strictly lower than the newest freeze's. "
+    "z^2 over all predictions, is strictly lower than the newest freeze's. "
     "Equal totals are not better."
 )
 
 
-def total_miss_from_closure_bytes(raw: bytes) -> dict:
-    """Sum of z^2 over the observables that carry a sigma_equivalent, from the z-source bytes."""
+def load_z_fill_sources(root: Path | None = None) -> tuple[dict | None, str | None]:
+    """Load data/freeze_z_sources.json. Returns (doc, sha256 of its LF-normalized bytes)."""
+    path = (root or ROOT) / MISS_Z_FILL_SOURCE
+    if not path.is_file():
+        return None, None
+    raw = path.read_bytes()
+    return json.loads(raw.decode("utf-8")), hashlib.sha256(_lf_bytes(raw)).hexdigest()
+
+
+def compute_sourced_z(prediction: float, src: dict) -> tuple[float | None, dict | str]:
+    """z = (prediction - measured) / printed uncertainty on the side facing the prediction.
+
+    Uses exact fractions for the difference. Returns (z, detail) or (None, reason).
+    """
+    try:
+        pred = Fraction(float(prediction))
+        meas = Fraction(str(src["value"]))
+        diff = pred - meas
+        side = "unc_plus" if diff > 0 else "unc_minus"
+        unc = Fraction(str(src[side]))
+    except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+        return None, f"the sourced measurement is incomplete ({exc!r})"
+    if unc <= 0:
+        return None, "the printed uncertainty is not positive"
+    z = float(diff / unc)
+    return z, {
+        "z": z,
+        "prediction": float(prediction),
+        "measured_text": src.get("value_text"),
+        "measured": float(meas),
+        "uncertainty_used": float(unc),
+        "uncertainty_side": "upper (prediction above measured)" if side == "unc_plus" else "lower (prediction below measured)",
+        "uncertainty_text": src.get("uncertainty_text"),
+        "toe_data_record": src.get("toe_data_record"),
+        "source_id": src.get("source_id"),
+        "citation": src.get("citation"),
+    }
+
+
+def total_miss_from_closure_bytes(raw: bytes, fill: dict | None = None, fill_sha: str | None = None) -> dict:
+    """Total miss = sum of z^2 over all predictions that have a z, from the z-source bytes.
+
+    `fill` is the parsed data/freeze_z_sources.json. Observables whose sigma_equivalent is null
+    get a computed z when a sourced measurement exists there, and are otherwise listed in
+    not_computable with the reason.
+    """
     doc = json.loads(raw.decode("utf-8"))
+    sources = (fill or {}).get("sources") or {}
+    reasons = (fill or {}).get("not_computable") or {}
     z_values: dict[str, float] = {}
-    without_z: list[str] = []
+    z_origin: dict[str, str] = {}
+    z_computed: dict[str, dict] = {}
+    not_computable: dict[str, str] = {}
     for obs in doc.get("observables") or []:
         name = str(obs.get("name"))
         z = obs.get("sigma_equivalent")
         if isinstance(z, (int, float)) and not isinstance(z, bool) and math.isfinite(z):
             z_values[name] = float(z)
+            z_origin[name] = "sigma_equivalent in the closure file"
+            continue
+        src = sources.get(name)
+        pred = obs.get("computed")
+        if src is None:
+            not_computable[name] = reasons.get(
+                name,
+                "no sourced measurement with a printed uncertainty is listed in "
+                f"{MISS_Z_FILL_SOURCE}" if fill is not None else f"{MISS_Z_FILL_SOURCE} is missing",
+            )
+        elif not isinstance(pred, (int, float)) or isinstance(pred, bool) or not math.isfinite(pred):
+            not_computable[name] = "the observable has no frozen FSOT `computed` prediction"
         else:
-            without_z.append(name)
+            zc, detail = compute_sourced_z(pred, src)
+            if zc is None:
+                not_computable[name] = str(detail)
+            else:
+                z_values[name] = zc
+                z_origin[name] = f"computed from {src.get('toe_data_record')}"
+                z_computed[name] = detail  # type: ignore[assignment]
     return {
+        "method": MISS_METHOD,
         "sum_z2": math.fsum(z * z for z in z_values.values()),
         "prediction_count": len(z_values),
-        "observable_count": len(z_values) + len(without_z),
+        "observable_count": len(z_values) + len(not_computable),
         "z_values": z_values,
-        "without_z": without_z,
+        "z_origin": z_origin,
+        "z_computed": z_computed,
+        "not_computable": not_computable,
+        "without_z": list(not_computable),
         "z_source": MISS_Z_SOURCE,
         "z_source_definition": MISS_Z_SOURCE_NOTE,
         "z_source_sha256_lf": hashlib.sha256(_lf_bytes(raw)).hexdigest(),
+        "z_fill_source": MISS_Z_FILL_SOURCE,
+        "z_fill_source_sha256_lf": fill_sha,
+        "z_fill_origin": (fill or {}).get("origin"),
         "rule": MISS_RULE_NOTE,
     }
 
@@ -113,14 +200,19 @@ def total_miss_from_closure_bytes(raw: bytes) -> dict:
 def record_total_miss(record: dict, root: Path | None = None) -> tuple[dict | None, str]:
     """Total miss of an existing freeze record and how it was obtained.
 
-    Uses the record's own stored total_miss when present. Older records lack it, so it is
-    recomputed from their pinned z-source file, but only when that file in the working tree
-    reproduces the pinned hash (raw, LF-normalized, or CRLF form). Otherwise returns
-    (None, reason) and the total is reported as not reproducible.
+    Uses the record's own stored total_miss when present and made by the current method. Older
+    records lack it, so it is recomputed from their pinned z-source file, but only when that file
+    in the working tree reproduces the pinned hash (raw, LF-normalized, or CRLF form). The
+    sourced measurements come from data/freeze_z_sources.json in the working tree. Otherwise
+    returns (None, reason) and the total is reported as not reproducible.
     """
     base = root or ROOT
     stored = record.get("total_miss")
-    if isinstance(stored, dict) and isinstance(stored.get("sum_z2"), (int, float)):
+    if (
+        isinstance(stored, dict)
+        and stored.get("method") == MISS_METHOD
+        and isinstance(stored.get("sum_z2"), (int, float))
+    ):
         return stored, "stored in the record"
     pin = next((f for f in record.get("files") or [] if f.get("path") == MISS_Z_SOURCE), None)
     if pin is None:
@@ -141,7 +233,8 @@ def record_total_miss(record: dict, root: Path | None = None) -> tuple[dict | No
             f"pinned {MISS_Z_SOURCE} ({str(pin.get('sha256'))[:12]}) cannot be reproduced "
             "from the working tree"
         )
-    return total_miss_from_closure_bytes(raw), "recomputed from the pinned content"
+    fill, fill_sha = load_z_fill_sources(base)
+    return total_miss_from_closure_bytes(raw, fill, fill_sha), "recomputed from the pinned content"
 
 
 def _miss_set_difference(new: dict, old: dict | None) -> str:
@@ -155,21 +248,27 @@ def _miss_set_difference(new: dict, old: dict | None) -> str:
 
 
 def freeze_gate(new_miss: dict, newest_record: dict, root: Path | None = None) -> tuple[bool, str]:
-    """Apply the freeze rule. Returns (allowed, message). Strictly lower total miss is required."""
-    if new_miss["prediction_count"] == 0:
-        return False, "the new freeze has no prediction with a z, so its total miss cannot be computed"
+    """Apply the freeze rule. Returns (allowed, message). Strictly lower total miss is required.
+
+    A freeze with no computable z is not refused for that reason: its total is simply the sum
+    over the z it has. The not-computable observables are listed in the message.
+    """
+    new_total = new_miss.get("sum_z2")
+    if new_total is None:
+        return False, "the new freeze's total miss could not be computed (its z source is missing)"
+    nc = new_miss.get("not_computable") or {}
+    nc_txt = f"; not computable: {sorted(nc)}" if nc else ""
     old_miss, how = record_total_miss(newest_record, root)
-    new_total = new_miss["sum_z2"]
     if old_miss is None:
         return False, (
-            f"new total miss (sum z^2) = {new_total!r} over {new_miss['prediction_count']} predictions; "
+            f"new total miss (sum z^2) = {new_total!r} over {new_miss['prediction_count']} predictions{nc_txt}; "
             f"newest freeze {newest_record.get('freeze_id')} total miss is not reproducible ({how}), "
             "so the new freeze cannot be shown to be better"
         )
     old_total = float(old_miss["sum_z2"])
     diff = _miss_set_difference(new_miss, old_miss if "z_values" in old_miss else None)
     msg = (
-        f"new total miss (sum z^2) = {new_total!r} over {new_miss['prediction_count']} predictions; "
+        f"new total miss (sum z^2) = {new_total!r} over {new_miss['prediction_count']} predictions{nc_txt}; "
         f"newest freeze {newest_record.get('freeze_id')} total miss = {old_total!r} over "
         f"{old_miss.get('prediction_count')} predictions ({how}); {diff}"
     )
@@ -762,6 +861,7 @@ def freeze_prereg() -> dict:
         ROOT / "data" / "preregistered_open_science_holdouts.yaml",
         FALSIF,
         ROOT / "data" / "contested_observables_closure.json",
+        ROOT / MISS_Z_FILL_SOURCE,
         ROOT / "data" / "toe_contested_sector_refresh.json",
         ROOT / "predictions" / "contested_future_observation_ledger.json",
         ROOT / "predictions" / "h0_multi_tool_predictions.json",
@@ -912,10 +1012,12 @@ def freeze_prereg() -> dict:
         "files": frozen,
         "bundle_sha256": None,
     }
+    fill_doc, fill_sha = load_z_fill_sources()
     slate["total_miss"] = (
-        total_miss_from_closure_bytes(miss_raw)
+        total_miss_from_closure_bytes(miss_raw, fill_doc, fill_sha)
         if miss_raw is not None
         else {
+            "method": MISS_METHOD,
             "sum_z2": None,
             "prediction_count": 0,
             "z_source": MISS_Z_SOURCE,

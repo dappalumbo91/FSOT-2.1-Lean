@@ -1,0 +1,59 @@
+{
+  "title": "Sourced measurements used to fill z for observables whose sigma_equivalent is null",
+  "approved": "approved by Damian Dec 9, 2026",
+  "rule": "z = (FSOT prediction - measured value) / the measurement's printed uncertainty. The FSOT prediction is the observable's own frozen `computed` value in data/contested_observables_closure.json. For an asymmetric printed uncertainty the side facing the prediction is used (unc_plus when the prediction is above the measured value, unc_minus when below). Uncertainties are never combined unless the source prints the combined number. An observable with no sourced measurement and printed uncertainty is recorded as not computable, with the reason, and the freeze goes ahead.",
+  "used_by": "scripts/build_toe_gap_closure.py (total_miss_from_closure_bytes)",
+  "origin": {
+    "repo": "https://github.com/dappalumbo91/toe-data",
+    "commit": "0cc506b84dc397f40cc36949aaa679e8ec3cd3e5",
+    "table": "data/ledger/measurement/*.jsonl, active rows (PDG 2026 and Planck 2018 as stored there)"
+  },
+  "sources": {
+    "N_eff": {
+      "toe_data_record": "measurement id 412 (data/ledger/measurement/planck-2018.jsonl)",
+      "source_id": "planck-2018",
+      "variant": "planck_plus_bao",
+      "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209, Planck 2018 VI abstract",
+      "value_text": "2.99 ± 0.17",
+      "uncertainty_text": "± 0.17",
+      "value": "2.99",
+      "unc_plus": "0.17",
+      "unc_minus": "0.17",
+      "confidence": "68pct",
+      "note": "One-parameter extension, Planck combined with BAO. The Standard Model expectation 3.046 quoted in that paper is not this measurement. The repo's own `measured` 3.046 is that expectation, so it is not used."
+    },
+    "Omega_Lambda": {
+      "toe_data_record": "measurement id 407 (data/ledger/measurement/planck-2018.jsonl)",
+      "source_id": "planck-2018",
+      "variant": "ttteee_lowE_lensing",
+      "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209 eq. (7); arXiv:1807.06211 Table 2",
+      "value_text": "0.6847 ± 0.0073",
+      "uncertainty_text": "± 0.0073",
+      "value": "0.6847",
+      "unc_plus": "0.0073",
+      "unc_minus": "0.0073",
+      "confidence": "68pct",
+      "note": "Derived under base LCDM."
+    },
+    "D_H_ratio": {
+      "toe_data_record": "measurement id 419 (data/ledger/measurement/pdg-2026.jsonl)",
+      "source_id": "pdg-2026",
+      "variant": "pdg_2026_recommended",
+      "citation": "F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026), review 24, eq. (24.2)",
+      "value_text": "(25.08 ± 0.29) × 10^-6",
+      "uncertainty_text": "± 0.29 × 10^-6",
+      "value": "2.508e-05",
+      "unc_plus": "2.9e-07",
+      "unc_minus": "2.9e-07",
+      "confidence": "1sigma",
+      "note": "PDG 2026 print. It replaces the PDG 2024 print (25.47 ± 0.29) × 10^-6, which the repo's own `measured` 2.547e-05 still carries."
+    }
+  },
+  "not_computable": {
+    "H0_tension_SH0ES_vs_Planck": "The observable is a difference between two measurements (SH0ES H0 minus Planck H0). toe-data holds each H0 with its own printed uncertainty (SH0ES 73.04 ± 1.04, record pgi.sh0es2022.h0; Planck 67.36 ± 0.54, measurement id 408), but no source prints an uncertainty on the difference. A z would need the two uncertainties combined.",
+    "H0_tension_Carnegie_vs_Planck": "The observable is a difference between the Carnegie-Chicago H0 and the Planck H0. toe-data has no record for the Carnegie-Chicago (Freedman 2019) value or its uncertainty, and no source prints an uncertainty on the difference.",
+    "S8_tension_Planck_vs_DES_Y3": "The observable is a difference between Planck S8 and DES Y3 S8. toe-data holds DES Y3 S8 (0.776 ± 0.017, record pgi.desy3.s8_3x2pt) but no Planck S8, and no source prints an uncertainty on the difference.",
+    "Lithium_problem_factor": "The repo's measured factor 3.0 has no sourced record. PDG 2026 review 24 section 24.5 prints a factor 3.3 (BBN theory 4.72 ± 0.7 over observed 1.45 ± 0.25, all times 10^-10) and a 4.4 sigma discrepancy, but no uncertainty on the factor itself. A z would need those two uncertainties combined.",
+    "FRB_DM_excess_vs_IGM": "The repo's measured 200.0 pc cm^-3 has no sourced record in toe-data and no printed uncertainty."
+  }
+}

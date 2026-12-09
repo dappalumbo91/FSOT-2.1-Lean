@@ -1,0 +1,307 @@
+{
+  "title": "Total miss (sum of z^2) of each existing freeze, computed as the freeze gate does",
+  "approved": "approved by Damian Dec 9, 2026",
+  "rule": "Approved by Damian Dec 9, 2026: a freeze may only be made when its total miss, the sum of z^2 over all predictions, is strictly lower than the newest freeze's. Equal totals are not better.",
+  "method": "sigma_equivalent+sourced_fill_v1",
+  "z_definition": "observables[].sigma_equivalent in data/contested_observables_closure.json (scientific_measurement_lib.sigma_equivalent = effective error % / reference uncertainty %). Where it is null, z = (FSOT prediction - measured) / the measurement's printed uncertainty, from the sourced measurement in data/freeze_z_sources.json, with the observable's frozen `computed` value as the prediction. An observable with no sourced measurement is listed in not_computable with the reason.",
+  "note": "Existing freeze records are not edited. Their predictions are the `computed` values in the z-source file named by each record's pin. The measurements behind the filled z come from data/freeze_z_sources.json, which no earlier record pins.",
+  "freezes": [
+    {
+      "freeze_id": "TOE-PREREG-20260806",
+      "frozen_at": "2026-08-06T13:50:32.512229+00:00",
+      "record": "git 0e4e65c8^:predictions/toe_prereg_freeze.json",
+      "pin_sha256": "12dfed10de82cbdbce2f264ce701520e7b1656f75849463bf9e520c9e72b04d1",
+      "pin_reproduced": true,
+      "z_source_used": "git 2f7a903d",
+      "total_miss": {
+        "method": "sigma_equivalent+sourced_fill_v1",
+        "sum_z2": 2.851681175449047,
+        "prediction_count": 9,
+        "observable_count": 14,
+        "z_values": {
+          "N_eff": 0.3277262016962401,
+          "Omega_Lambda": -0.001500339000042779,
+          "sigma_8": 0.004,
+          "tau_reion": 0.0005,
+          "D_H_ratio": 1.2649167566103658,
+          "r_c": 0.0204,
+          "m_H": 0.2934,
+          "H0_Planck_CMB": 0.2403,
+          "w_a": 1.0
+        },
+        "z_origin": {
+          "N_eff": "computed from measurement id 412 (data/ledger/measurement/planck-2018.jsonl)",
+          "Omega_Lambda": "computed from measurement id 407 (data/ledger/measurement/planck-2018.jsonl)",
+          "sigma_8": "sigma_equivalent in the closure file",
+          "tau_reion": "sigma_equivalent in the closure file",
+          "D_H_ratio": "computed from measurement id 419 (data/ledger/measurement/pdg-2026.jsonl)",
+          "r_c": "sigma_equivalent in the closure file",
+          "m_H": "sigma_equivalent in the closure file",
+          "H0_Planck_CMB": "sigma_equivalent in the closure file",
+          "w_a": "sigma_equivalent in the closure file"
+        },
+        "z_computed": {
+          "N_eff": {
+            "z": 0.3277262016962401,
+            "prediction": 3.045713454288361,
+            "measured_text": "2.99 \u00b1 0.17",
+            "measured": 2.99,
+            "uncertainty_used": 0.17,
+            "uncertainty_side": "upper (prediction above measured)",
+            "uncertainty_text": "\u00b1 0.17",
+            "toe_data_record": "measurement id 412 (data/ledger/measurement/planck-2018.jsonl)",
+            "source_id": "planck-2018",
+            "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209, Planck 2018 VI abstract"
+          },
+          "Omega_Lambda": {
+            "z": -0.001500339000042779,
+            "prediction": 0.6846890475252997,
+            "measured_text": "0.6847 \u00b1 0.0073",
+            "measured": 0.6847,
+            "uncertainty_used": 0.0073,
+            "uncertainty_side": "lower (prediction below measured)",
+            "uncertainty_text": "\u00b1 0.0073",
+            "toe_data_record": "measurement id 407 (data/ledger/measurement/planck-2018.jsonl)",
+            "source_id": "planck-2018",
+            "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209 eq. (7); arXiv:1807.06211 Table 2"
+          },
+          "D_H_ratio": {
+            "z": 1.2649167566103658,
+            "prediction": 2.5446825859417006e-05,
+            "measured_text": "(25.08 \u00b1 0.29) \u00d7 10^-6",
+            "measured": 2.508e-05,
+            "uncertainty_used": 2.9e-07,
+            "uncertainty_side": "upper (prediction above measured)",
+            "uncertainty_text": "\u00b1 0.29 \u00d7 10^-6",
+            "toe_data_record": "measurement id 419 (data/ledger/measurement/pdg-2026.jsonl)",
+            "source_id": "pdg-2026",
+            "citation": "F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026), review 24, eq. (24.2)"
+          }
+        },
+        "not_computable": {
+          "H0_tension_SH0ES_vs_Planck": "The observable is a difference between two measurements (SH0ES H0 minus Planck H0). toe-data holds each H0 with its own printed uncertainty (SH0ES 73.04 \u00b1 1.04, record pgi.sh0es2022.h0; Planck 67.36 \u00b1 0.54, measurement id 408), but no source prints an uncertainty on the difference. A z would need the two uncertainties combined.",
+          "H0_tension_Carnegie_vs_Planck": "The observable is a difference between the Carnegie-Chicago H0 and the Planck H0. toe-data has no record for the Carnegie-Chicago (Freedman 2019) value or its uncertainty, and no source prints an uncertainty on the difference.",
+          "S8_tension_Planck_vs_DES_Y3": "The observable is a difference between Planck S8 and DES Y3 S8. toe-data holds DES Y3 S8 (0.776 \u00b1 0.017, record pgi.desy3.s8_3x2pt) but no Planck S8, and no source prints an uncertainty on the difference.",
+          "Lithium_problem_factor": "The repo's measured factor 3.0 has no sourced record. PDG 2026 review 24 section 24.5 prints a factor 3.3 (BBN theory 4.72 \u00b1 0.7 over observed 1.45 \u00b1 0.25, all times 10^-10) and a 4.4 sigma discrepancy, but no uncertainty on the factor itself. A z would need those two uncertainties combined.",
+          "FRB_DM_excess_vs_IGM": "The repo's measured 200.0 pc cm^-3 has no sourced record in toe-data and no printed uncertainty."
+        },
+        "without_z": [
+          "H0_tension_SH0ES_vs_Planck",
+          "H0_tension_Carnegie_vs_Planck",
+          "S8_tension_Planck_vs_DES_Y3",
+          "Lithium_problem_factor",
+          "FRB_DM_excess_vs_IGM"
+        ],
+        "z_source": "data/contested_observables_closure.json",
+        "z_source_definition": "observables[].sigma_equivalent in data/contested_observables_closure.json (scientific_measurement_lib.sigma_equivalent = effective error % / reference uncertainty %). Where it is null, z = (FSOT prediction - measured) / the measurement's printed uncertainty, from the sourced measurement in data/freeze_z_sources.json, with the observable's frozen `computed` value as the prediction. An observable with no sourced measurement is listed in not_computable with the reason.",
+        "z_source_sha256_lf": "2e49829f585ca1aa617dfcb7f1a2251672f1cf3bdd4ca5e910b73d17e2b8ce39",
+        "z_fill_source": "data/freeze_z_sources.json",
+        "z_fill_source_sha256_lf": "1bfb55e662a3eda2d4e4a3b0fab54e57e91c0e9be26f19a08f8a772157802c66",
+        "z_fill_origin": {
+          "repo": "https://github.com/dappalumbo91/toe-data",
+          "commit": "0cc506b84dc397f40cc36949aaa679e8ec3cd3e5",
+          "table": "data/ledger/measurement/*.jsonl, active rows (PDG 2026 and Planck 2018 as stored there)"
+        },
+        "rule": "Approved by Damian Dec 9, 2026: a freeze may only be made when its total miss, the sum of z^2 over all predictions, is strictly lower than the newest freeze's. Equal totals are not better."
+      }
+    },
+    {
+      "freeze_id": "TOE-PREREG-20260909",
+      "frozen_at": "2026-09-09T16:11:09.786611+00:00",
+      "record": "predictions/toe_prereg_freeze.json",
+      "pin_sha256": "54c876c157758539128a01c567fe387ed9a02479b2805d9d0ef40f0896eb9d79",
+      "pin_reproduced": false,
+      "z_source_used": "git 0e4e65c8 (nearest committed at or before frozen_at; the pin was not found in git)",
+      "total_miss": {
+        "method": "sigma_equivalent+sourced_fill_v1",
+        "sum_z2": 2.851681175449047,
+        "prediction_count": 9,
+        "observable_count": 14,
+        "z_values": {
+          "N_eff": 0.3277262016962401,
+          "Omega_Lambda": -0.001500339000042779,
+          "sigma_8": 0.004,
+          "tau_reion": 0.0005,
+          "D_H_ratio": 1.2649167566103658,
+          "r_c": 0.0204,
+          "m_H": 0.2934,
+          "H0_Planck_CMB": 0.2403,
+          "w_a": 1.0
+        },
+        "z_origin": {
+          "N_eff": "computed from measurement id 412 (data/ledger/measurement/planck-2018.jsonl)",
+          "Omega_Lambda": "computed from measurement id 407 (data/ledger/measurement/planck-2018.jsonl)",
+          "sigma_8": "sigma_equivalent in the closure file",
+          "tau_reion": "sigma_equivalent in the closure file",
+          "D_H_ratio": "computed from measurement id 419 (data/ledger/measurement/pdg-2026.jsonl)",
+          "r_c": "sigma_equivalent in the closure file",
+          "m_H": "sigma_equivalent in the closure file",
+          "H0_Planck_CMB": "sigma_equivalent in the closure file",
+          "w_a": "sigma_equivalent in the closure file"
+        },
+        "z_computed": {
+          "N_eff": {
+            "z": 0.3277262016962401,
+            "prediction": 3.045713454288361,
+            "measured_text": "2.99 \u00b1 0.17",
+            "measured": 2.99,
+            "uncertainty_used": 0.17,
+            "uncertainty_side": "upper (prediction above measured)",
+            "uncertainty_text": "\u00b1 0.17",
+            "toe_data_record": "measurement id 412 (data/ledger/measurement/planck-2018.jsonl)",
+            "source_id": "planck-2018",
+            "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209, Planck 2018 VI abstract"
+          },
+          "Omega_Lambda": {
+            "z": -0.001500339000042779,
+            "prediction": 0.6846890475252997,
+            "measured_text": "0.6847 \u00b1 0.0073",
+            "measured": 0.6847,
+            "uncertainty_used": 0.0073,
+            "uncertainty_side": "lower (prediction below measured)",
+            "uncertainty_text": "\u00b1 0.0073",
+            "toe_data_record": "measurement id 407 (data/ledger/measurement/planck-2018.jsonl)",
+            "source_id": "planck-2018",
+            "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209 eq. (7); arXiv:1807.06211 Table 2"
+          },
+          "D_H_ratio": {
+            "z": 1.2649167566103658,
+            "prediction": 2.5446825859417006e-05,
+            "measured_text": "(25.08 \u00b1 0.29) \u00d7 10^-6",
+            "measured": 2.508e-05,
+            "uncertainty_used": 2.9e-07,
+            "uncertainty_side": "upper (prediction above measured)",
+            "uncertainty_text": "\u00b1 0.29 \u00d7 10^-6",
+            "toe_data_record": "measurement id 419 (data/ledger/measurement/pdg-2026.jsonl)",
+            "source_id": "pdg-2026",
+            "citation": "F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026), review 24, eq. (24.2)"
+          }
+        },
+        "not_computable": {
+          "H0_tension_SH0ES_vs_Planck": "The observable is a difference between two measurements (SH0ES H0 minus Planck H0). toe-data holds each H0 with its own printed uncertainty (SH0ES 73.04 \u00b1 1.04, record pgi.sh0es2022.h0; Planck 67.36 \u00b1 0.54, measurement id 408), but no source prints an uncertainty on the difference. A z would need the two uncertainties combined.",
+          "H0_tension_Carnegie_vs_Planck": "The observable is a difference between the Carnegie-Chicago H0 and the Planck H0. toe-data has no record for the Carnegie-Chicago (Freedman 2019) value or its uncertainty, and no source prints an uncertainty on the difference.",
+          "S8_tension_Planck_vs_DES_Y3": "The observable is a difference between Planck S8 and DES Y3 S8. toe-data holds DES Y3 S8 (0.776 \u00b1 0.017, record pgi.desy3.s8_3x2pt) but no Planck S8, and no source prints an uncertainty on the difference.",
+          "Lithium_problem_factor": "The repo's measured factor 3.0 has no sourced record. PDG 2026 review 24 section 24.5 prints a factor 3.3 (BBN theory 4.72 \u00b1 0.7 over observed 1.45 \u00b1 0.25, all times 10^-10) and a 4.4 sigma discrepancy, but no uncertainty on the factor itself. A z would need those two uncertainties combined.",
+          "FRB_DM_excess_vs_IGM": "The repo's measured 200.0 pc cm^-3 has no sourced record in toe-data and no printed uncertainty."
+        },
+        "without_z": [
+          "H0_tension_SH0ES_vs_Planck",
+          "H0_tension_Carnegie_vs_Planck",
+          "S8_tension_Planck_vs_DES_Y3",
+          "Lithium_problem_factor",
+          "FRB_DM_excess_vs_IGM"
+        ],
+        "z_source": "data/contested_observables_closure.json",
+        "z_source_definition": "observables[].sigma_equivalent in data/contested_observables_closure.json (scientific_measurement_lib.sigma_equivalent = effective error % / reference uncertainty %). Where it is null, z = (FSOT prediction - measured) / the measurement's printed uncertainty, from the sourced measurement in data/freeze_z_sources.json, with the observable's frozen `computed` value as the prediction. An observable with no sourced measurement is listed in not_computable with the reason.",
+        "z_source_sha256_lf": "7cfafd9da0f78cf73c9cb573120a24e273b9e3e467188231673948ce4d38a7ba",
+        "z_fill_source": "data/freeze_z_sources.json",
+        "z_fill_source_sha256_lf": "1bfb55e662a3eda2d4e4a3b0fab54e57e91c0e9be26f19a08f8a772157802c66",
+        "z_fill_origin": {
+          "repo": "https://github.com/dappalumbo91/toe-data",
+          "commit": "0cc506b84dc397f40cc36949aaa679e8ec3cd3e5",
+          "table": "data/ledger/measurement/*.jsonl, active rows (PDG 2026 and Planck 2018 as stored there)"
+        },
+        "rule": "Approved by Damian Dec 9, 2026: a freeze may only be made when its total miss, the sum of z^2 over all predictions, is strictly lower than the newest freeze's. Equal totals are not better."
+      }
+    },
+    {
+      "freeze_id": "TOE-PREREG-20261209",
+      "frozen_at": "2026-12-09T17:46:25.472671+00:00",
+      "record": "predictions/toe_prereg_freeze_20261209.json",
+      "pin_sha256": "54c876c157758539128a01c567fe387ed9a02479b2805d9d0ef40f0896eb9d79",
+      "pin_reproduced": false,
+      "z_source_used": "git 79320bbe (nearest committed at or before frozen_at; the pin was not found in git)",
+      "total_miss": {
+        "method": "sigma_equivalent+sourced_fill_v1",
+        "sum_z2": 2.851681175449047,
+        "prediction_count": 9,
+        "observable_count": 14,
+        "z_values": {
+          "N_eff": 0.3277262016962401,
+          "Omega_Lambda": -0.001500339000042779,
+          "sigma_8": 0.004,
+          "tau_reion": 0.0005,
+          "D_H_ratio": 1.2649167566103658,
+          "r_c": 0.0204,
+          "m_H": 0.2934,
+          "H0_Planck_CMB": 0.2403,
+          "w_a": 1.0
+        },
+        "z_origin": {
+          "N_eff": "computed from measurement id 412 (data/ledger/measurement/planck-2018.jsonl)",
+          "Omega_Lambda": "computed from measurement id 407 (data/ledger/measurement/planck-2018.jsonl)",
+          "sigma_8": "sigma_equivalent in the closure file",
+          "tau_reion": "sigma_equivalent in the closure file",
+          "D_H_ratio": "computed from measurement id 419 (data/ledger/measurement/pdg-2026.jsonl)",
+          "r_c": "sigma_equivalent in the closure file",
+          "m_H": "sigma_equivalent in the closure file",
+          "H0_Planck_CMB": "sigma_equivalent in the closure file",
+          "w_a": "sigma_equivalent in the closure file"
+        },
+        "z_computed": {
+          "N_eff": {
+            "z": 0.3277262016962401,
+            "prediction": 3.045713454288361,
+            "measured_text": "2.99 \u00b1 0.17",
+            "measured": 2.99,
+            "uncertainty_used": 0.17,
+            "uncertainty_side": "upper (prediction above measured)",
+            "uncertainty_text": "\u00b1 0.17",
+            "toe_data_record": "measurement id 412 (data/ledger/measurement/planck-2018.jsonl)",
+            "source_id": "planck-2018",
+            "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209, Planck 2018 VI abstract"
+          },
+          "Omega_Lambda": {
+            "z": -0.001500339000042779,
+            "prediction": 0.6846890475252997,
+            "measured_text": "0.6847 \u00b1 0.0073",
+            "measured": 0.6847,
+            "uncertainty_used": 0.0073,
+            "uncertainty_side": "lower (prediction below measured)",
+            "uncertainty_text": "\u00b1 0.0073",
+            "toe_data_record": "measurement id 407 (data/ledger/measurement/planck-2018.jsonl)",
+            "source_id": "planck-2018",
+            "citation": "Planck Collaboration, Astron. Astrophys. 641, A6 (2020), arXiv:1807.06209 eq. (7); arXiv:1807.06211 Table 2"
+          },
+          "D_H_ratio": {
+            "z": 1.2649167566103658,
+            "prediction": 2.5446825859417006e-05,
+            "measured_text": "(25.08 \u00b1 0.29) \u00d7 10^-6",
+            "measured": 2.508e-05,
+            "uncertainty_used": 2.9e-07,
+            "uncertainty_side": "upper (prediction above measured)",
+            "uncertainty_text": "\u00b1 0.29 \u00d7 10^-6",
+            "toe_data_record": "measurement id 419 (data/ledger/measurement/pdg-2026.jsonl)",
+            "source_id": "pdg-2026",
+            "citation": "F. Takahashi et al. (Particle Data Group), Int. J. Mod. Phys. A 41, 2630011 (2026), review 24, eq. (24.2)"
+          }
+        },
+        "not_computable": {
+          "H0_tension_SH0ES_vs_Planck": "The observable is a difference between two measurements (SH0ES H0 minus Planck H0). toe-data holds each H0 with its own printed uncertainty (SH0ES 73.04 \u00b1 1.04, record pgi.sh0es2022.h0; Planck 67.36 \u00b1 0.54, measurement id 408), but no source prints an uncertainty on the difference. A z would need the two uncertainties combined.",
+          "H0_tension_Carnegie_vs_Planck": "The observable is a difference between the Carnegie-Chicago H0 and the Planck H0. toe-data has no record for the Carnegie-Chicago (Freedman 2019) value or its uncertainty, and no source prints an uncertainty on the difference.",
+          "S8_tension_Planck_vs_DES_Y3": "The observable is a difference between Planck S8 and DES Y3 S8. toe-data holds DES Y3 S8 (0.776 \u00b1 0.017, record pgi.desy3.s8_3x2pt) but no Planck S8, and no source prints an uncertainty on the difference.",
+          "Lithium_problem_factor": "The repo's measured factor 3.0 has no sourced record. PDG 2026 review 24 section 24.5 prints a factor 3.3 (BBN theory 4.72 \u00b1 0.7 over observed 1.45 \u00b1 0.25, all times 10^-10) and a 4.4 sigma discrepancy, but no uncertainty on the factor itself. A z would need those two uncertainties combined.",
+          "FRB_DM_excess_vs_IGM": "The repo's measured 200.0 pc cm^-3 has no sourced record in toe-data and no printed uncertainty."
+        },
+        "without_z": [
+          "H0_tension_SH0ES_vs_Planck",
+          "H0_tension_Carnegie_vs_Planck",
+          "S8_tension_Planck_vs_DES_Y3",
+          "Lithium_problem_factor",
+          "FRB_DM_excess_vs_IGM"
+        ],
+        "z_source": "data/contested_observables_closure.json",
+        "z_source_definition": "observables[].sigma_equivalent in data/contested_observables_closure.json (scientific_measurement_lib.sigma_equivalent = effective error % / reference uncertainty %). Where it is null, z = (FSOT prediction - measured) / the measurement's printed uncertainty, from the sourced measurement in data/freeze_z_sources.json, with the observable's frozen `computed` value as the prediction. An observable with no sourced measurement is listed in not_computable with the reason.",
+        "z_source_sha256_lf": "4562c09d26c2c44cbe1d13bfcb73b844a4ab10d071a2e4f17d00bd5ccd6135bf",
+        "z_fill_source": "data/freeze_z_sources.json",
+        "z_fill_source_sha256_lf": "1bfb55e662a3eda2d4e4a3b0fab54e57e91c0e9be26f19a08f8a772157802c66",
+        "z_fill_origin": {
+          "repo": "https://github.com/dappalumbo91/toe-data",
+          "commit": "0cc506b84dc397f40cc36949aaa679e8ec3cd3e5",
+          "table": "data/ledger/measurement/*.jsonl, active rows (PDG 2026 and Planck 2018 as stored there)"
+        },
+        "rule": "Approved by Damian Dec 9, 2026: a freeze may only be made when its total miss, the sum of z^2 over all predictions, is strictly lower than the newest freeze's. Equal totals are not better."
+      }
+    }
+  ]
+}
