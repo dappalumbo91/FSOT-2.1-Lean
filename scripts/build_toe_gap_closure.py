@@ -83,7 +83,9 @@ def _line_ending_kind(data: bytes) -> str:
 #   3. recorded as not computable, with the reason, and the freeze goes ahead.
 MISS_Z_SOURCE = "data/contested_observables_closure.json"
 MISS_Z_FILL_SOURCE = "data/freeze_z_sources.json"
+MISS_RATIFICATIONS = "data/freeze_baseline_ratifications.json"
 MISS_METHOD = "sigma_equivalent+sourced_fill_v1"
+TENSION_COMBINED_LABEL = "combined reference (quadrature), not a source print"
 MISS_Z_SOURCE_NOTE = (
     "observables[].sigma_equivalent in data/contested_observables_closure.json "
     "(scientific_measurement_lib.sigma_equivalent = effective error % / reference uncertainty %). "
@@ -138,6 +140,69 @@ def compute_sourced_z(prediction: float, src: dict) -> tuple[float | None, dict 
     }
 
 
+def compute_tension_reference(prediction: float, tension: dict) -> tuple[dict | None, str | None]:
+    """Individual and combined reference z for a tension (a difference of two measurements).
+
+    Approved by Damian Dec 9, 2026. The predicted difference is `prediction`; the measured
+    difference is first - second from the sourced records. Each measurement keeps its own printed
+    uncertainty and gets its own z. A combined reference z over the quadrature sum is stored
+    beside them and labelled as not a source print. Nothing here replaces the individual values.
+    Returns (reference, None) or (None, reason).
+    """
+    if "not_computable" in tension:
+        return None, str(tension["not_computable"])
+    try:
+        first, second = tension["first"], tension["second"]
+        meas = Fraction(str(first["value"])) - Fraction(str(second["value"]))
+        diff = Fraction(float(prediction)) - meas
+        # First measurement: the side facing the prediction. Second is subtracted, so it is reversed.
+        u1 = Fraction(str(first["unc_plus" if diff > 0 else "unc_minus"]))
+        u2 = Fraction(str(second["unc_minus" if diff > 0 else "unc_plus"]))
+    except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+        return None, f"the sourced measurements are incomplete ({exc!r})"
+    if u1 <= 0 or u2 <= 0:
+        return None, "a printed uncertainty is not positive"
+    sigma_comb = math.sqrt(float(u1) ** 2 + float(u2) ** 2)
+
+    def side(label: str, m: dict, u: Fraction) -> dict:
+        return {
+            "measurement": m.get("name"),
+            "toe_data_record": m.get("toe_data_record"),
+            "citation": m.get("citation"),
+            "value_text": m.get("value_text"),
+            "printed_uncertainty_used": float(u),
+            "uncertainty_text": m.get("uncertainty_text"),
+            "uncertainty_label": m.get("uncertainty_label"),
+            "z": float(diff / u),
+            "label": f"individual z, divided by the {label} measurement's own printed uncertainty",
+        }
+
+    individual = [side("first", first, u1), side("second", second, u2)]
+    chosen = max(individual, key=lambda e: abs(e["z"]))
+    z_comb = float(diff) / sigma_comb
+    return (
+        {
+            "in_gate_total": False,
+            "difference": tension.get("difference"),
+            "predicted_difference": float(prediction),
+            "measured_difference": float(meas),
+            "predicted_minus_measured": float(diff),
+            "individual": individual,
+            "individual_z_used_in_totals": {
+                "measurement": chosen["measurement"],
+                "z": chosen["z"],
+                "choice": "the individual z with the larger |z|, which is the more precisely measured side",
+            },
+            "combined_reference": {
+                "z": z_comb,
+                "sigma_quadrature": sigma_comb,
+                "label": TENSION_COMBINED_LABEL,
+            },
+        },
+        None,
+    )
+
+
 def total_miss_from_closure_bytes(raw: bytes, fill: dict | None = None, fill_sha: str | None = None) -> dict:
     """Total miss = sum of z^2 over all predictions that have a z, from the z-source bytes.
 
@@ -148,6 +213,8 @@ def total_miss_from_closure_bytes(raw: bytes, fill: dict | None = None, fill_sha
     doc = json.loads(raw.decode("utf-8"))
     sources = (fill or {}).get("sources") or {}
     reasons = (fill or {}).get("not_computable") or {}
+    tensions = (fill or {}).get("tensions") or {}
+    tension_refs: dict[str, dict] = {}
     z_values: dict[str, float] = {}
     z_origin: dict[str, str] = {}
     z_computed: dict[str, dict] = {}
@@ -161,6 +228,22 @@ def total_miss_from_closure_bytes(raw: bytes, fill: dict | None = None, fill_sha
             continue
         src = sources.get(name)
         pred = obs.get("computed")
+        if name in tensions:
+            tref, why = (
+                compute_tension_reference(pred, tensions[name])
+                if isinstance(pred, (int, float)) and not isinstance(pred, bool) and math.isfinite(pred)
+                else (None, "the observable has no frozen FSOT `computed` prediction")
+            )
+            if tref is None:
+                not_computable[name] = why or "not computable"
+                tension_refs[name] = {"in_gate_total": False, "not_computable": not_computable[name]}
+            else:
+                tension_refs[name] = tref
+                not_computable[name] = (
+                    "tension: individual and combined reference z are stored in tension_references "
+                    "and are not in the gate's total yet (approved by Damian Dec 9, 2026)"
+                )
+            continue
         if src is None:
             not_computable[name] = reasons.get(
                 name,
@@ -177,9 +260,22 @@ def total_miss_from_closure_bytes(raw: bytes, fill: dict | None = None, fill_sha
                 z_values[name] = zc
                 z_origin[name] = f"computed from {src.get('toe_data_record')}"
                 z_computed[name] = detail  # type: ignore[assignment]
+    total = math.fsum(z * z for z in z_values.values())
+    done = {k: v for k, v in tension_refs.items() if "not_computable" not in v}
+    tension_totals = {
+        "gate_total": total,
+        "with_combined_references": math.fsum([total] + [v["combined_reference"]["z"] ** 2 for v in done.values()]),
+        "with_individual_references": math.fsum(
+            [total] + [v["individual_z_used_in_totals"]["z"] ** 2 for v in done.values()]
+        ),
+        "individual_choice": "the individual z with the larger |z| (the more precisely measured side) for each tension",
+        "tensions_included": sorted(done),
+        "tensions_not_computable": sorted(k for k, v in tension_refs.items() if "not_computable" in v),
+        "note": "Reference totals only. The gate compares gate_total (approved by Damian Dec 9, 2026).",
+    }
     return {
         "method": MISS_METHOD,
-        "sum_z2": math.fsum(z * z for z in z_values.values()),
+        "sum_z2": total,
         "prediction_count": len(z_values),
         "observable_count": len(z_values) + len(not_computable),
         "z_values": z_values,
@@ -187,6 +283,8 @@ def total_miss_from_closure_bytes(raw: bytes, fill: dict | None = None, fill_sha
         "z_computed": z_computed,
         "not_computable": not_computable,
         "without_z": list(not_computable),
+        "tension_references": tension_refs,
+        "tension_totals": tension_totals,
         "z_source": MISS_Z_SOURCE,
         "z_source_definition": MISS_Z_SOURCE_NOTE,
         "z_source_sha256_lf": hashlib.sha256(_lf_bytes(raw)).hexdigest(),
@@ -197,14 +295,36 @@ def total_miss_from_closure_bytes(raw: bytes, fill: dict | None = None, fill_sha
     }
 
 
+def load_ratification(record: dict, root: Path | None = None) -> dict | None:
+    """The baseline Damian ratified for this exact record (approved by Damian Dec 9, 2026), if any.
+
+    Applies only when freeze_id, the pinned z-source hash and the record's bundle hash all match.
+    """
+    path = (root or ROOT) / MISS_RATIFICATIONS
+    if not path.is_file():
+        return None
+    pin = next((f for f in record.get("files") or [] if f.get("path") == MISS_Z_SOURCE), None)
+    for r in json.loads(path.read_text(encoding="utf-8")).get("ratifications") or []:
+        if (
+            r.get("freeze_id") == record.get("freeze_id")
+            and pin is not None
+            and r.get("pinned_z_source_sha256") == pin.get("sha256")
+            and r.get("record_bundle_sha256") == record.get("bundle_sha256")
+        ):
+            return r
+    return None
+
+
+
 def record_total_miss(record: dict, root: Path | None = None) -> tuple[dict | None, str]:
     """Total miss of an existing freeze record and how it was obtained.
 
     Uses the record's own stored total_miss when present and made by the current method. Older
     records lack it, so it is recomputed from their pinned z-source file, but only when that file
     in the working tree reproduces the pinned hash (raw, LF-normalized, or CRLF form). The
-    sourced measurements come from data/freeze_z_sources.json in the working tree. Otherwise
-    returns (None, reason) and the total is reported as not reproducible.
+    sourced measurements come from data/freeze_z_sources.json in the working tree. If the pin
+    cannot be reproduced, a baseline Damian ratified for that exact record is used and marked
+    "ratified, not reproduced". Otherwise returns (None, reason) and the new freeze is refused.
     """
     base = root or ROOT
     stored = record.get("total_miss")
@@ -229,6 +349,12 @@ def record_total_miss(record: dict, root: Path | None = None) -> tuple[dict | No
     }
     want = {pin.get("sha256"), pin.get("sha256_lf")} - {None}
     if not (want & forms):
+        ratified = load_ratification(record, base)
+        if ratified is not None:
+            return ratified, (
+                "ratified by Damian Dec 9, 2026, not reproduced: the pinned "
+                f"{MISS_Z_SOURCE} ({str(pin.get('sha256'))[:12]}) cannot be rebuilt from the working tree"
+            )
         return None, (
             f"pinned {MISS_Z_SOURCE} ({str(pin.get('sha256'))[:12]}) cannot be reproduced "
             "from the working tree"
@@ -272,7 +398,28 @@ def freeze_gate(new_miss: dict, newest_record: dict, root: Path | None = None) -
         f"newest freeze {newest_record.get('freeze_id')} total miss = {old_total!r} over "
         f"{old_miss.get('prediction_count')} predictions ({how}); {diff}"
     )
+    # Coverage rule (approved by Damian Dec 9, 2026): a new freeze needs a z for every observable
+    # the newest freeze has a z for.
+    missing = sorted(set(old_miss.get("z_values") or {}) - set(new_miss.get("z_values") or {}))
+    if missing:
+        return False, (
+            f"{msg}; the new freeze has no z for {missing}, which the newest freeze has a z for "
+            "(coverage rule)"
+        )
     return new_total < old_total, msg
+
+
+def gate_baseline(newest_record: dict, root: Path | None = None) -> dict:
+    """What a freeze was compared against, and whether that total was reproduced or ratified."""
+    old_miss, how = record_total_miss(newest_record, root)
+    return {
+        "compared_against": newest_record.get("freeze_id"),
+        "baseline_sum_z2": None if old_miss is None else old_miss.get("sum_z2"),
+        "baseline_prediction_count": None if old_miss is None else old_miss.get("prediction_count"),
+        "baseline_basis": how,
+        "baseline_ratified_not_reproduced": bool(old_miss and old_miss.get("ratified_not_reproduced")),
+        "rule": MISS_RULE_NOTE,
+    }
 
 
 def _display_path(path: Path) -> str:
@@ -1030,9 +1177,6 @@ def freeze_prereg() -> dict:
         "taken over (lf, crlf, cr, mixed, or none), and sha256_lf, the SHA-256 of the same "
         "content with every line ending converted to LF."
     )
-    # Hash the slate body without circular self-hash
-    body = json.dumps({k: v for k, v in slate.items() if k != "bundle_sha256"}, sort_keys=True, allow_nan=False).encode()
-    slate["bundle_sha256"] = hashlib.sha256(body).hexdigest()
     out_path = _prereg_freeze_record_path(slate["freeze_id"])
     if out_path.exists():
         print(
@@ -1051,6 +1195,10 @@ def freeze_prereg() -> dict:
             )
             return newest_record
         print(f"  prereg freeze {slate['freeze_id']} is better than the newest freeze: {gate_msg}.")
+        slate["freeze_gate"] = gate_baseline(newest_record)
+    # Hash the slate body without circular self-hash
+    body = json.dumps({k: v for k, v in slate.items() if k != "bundle_sha256"}, sort_keys=True, allow_nan=False).encode()
+    slate["bundle_sha256"] = hashlib.sha256(body).hexdigest()
     try:
         # Exclusive create: never overwrite an existing freeze record.
         with open(out_path, "xb") as fh:

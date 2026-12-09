@@ -82,6 +82,21 @@ def _entry(record: dict, record_path: str) -> dict:
     fill, fill_sha = gap.load_z_fill_sources()
     out["z_source_used"] = used
     out["total_miss"] = gap.total_miss_from_closure_bytes(raw, fill, fill_sha)
+    # What the freeze gate would use for this record today: reproduced from its pin, ratified by
+    # Damian (not reproduced), or nothing (a new freeze against it is refused).
+    ratified = gap.load_ratification(record, ROOT)
+    out["pin_ratified_by_damian"] = ratified is not None
+    if not out["pin_reproduced"]:
+        out["gate_baseline"] = (
+            {
+                "sum_z2": ratified["sum_z2"],
+                "basis": "ratified by Damian Dec 9, 2026, not reproduced",
+            }
+            if ratified
+            else {"sum_z2": None, "basis": "not reproducible and not ratified; a new freeze is refused"}
+        )
+    else:
+        out["gate_baseline"] = {"sum_z2": out["total_miss"]["sum_z2"], "basis": "reproduced from the pin"}
     return out
 
 
@@ -115,6 +130,13 @@ def main() -> int:
             "sum_z2=", t.get("sum_z2"),
             "n=", t.get("prediction_count"),
             "of", t.get("observable_count"),
+            "gate baseline:", e.get("gate_baseline"),
+        )
+    tt = (entries[-1].get("total_miss") or {}).get("tension_totals") if entries else None
+    if tt:
+        print(
+            "tension reference totals:",
+            {k: tt[k] for k in ("gate_total", "with_combined_references", "with_individual_references")},
         )
     print("Wrote", OUT)
     return 0

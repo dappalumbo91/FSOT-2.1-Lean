@@ -1,0 +1,39 @@
+{
+  "title": "Freeze baselines ratified by Damian where the pinned z source cannot be rebuilt",
+  "approved": "approved by Damian Dec 9, 2026",
+  "rule": "A ratified baseline is used by the freeze gate for exactly this record (freeze_id, pinned z-source hash and bundle hash must all match). It is recorded as ratified, not reproduced. An unreproducible baseline with no ratification here is still refused.",
+  "ratifications": [
+    {
+      "freeze_id": "TOE-PREREG-20261209",
+      "record_bundle_sha256": "02591a540c3fbd70b090820d81af9a46a0d45e6ad24d95d183441e9770899730",
+      "pinned_z_source": "data/contested_observables_closure.json",
+      "pinned_z_source_sha256": "54c876c157758539128a01c567fe387ed9a02479b2805d9d0ef40f0896eb9d79",
+      "pin_reproducible": false,
+      "ratified_not_reproduced": true,
+      "ratified_by": "approved by Damian Dec 9, 2026",
+      "ratified_basis": "sum_z2 of the nearest committed version of the z source with the sourced z fill. All 5 committed versions from git 2f7a903d onward give this same total (see data/freeze_total_miss_baseline.json).",
+      "method": "sigma_equivalent+sourced_fill_v1",
+      "sum_z2": 2.851681175449047,
+      "prediction_count": 9,
+      "observable_count": 14,
+      "z_values": {
+        "N_eff": 0.3277262016962401,
+        "Omega_Lambda": -0.001500339000042779,
+        "sigma_8": 0.004,
+        "tau_reion": 0.0005,
+        "D_H_ratio": 1.2649167566103658,
+        "r_c": 0.0204,
+        "m_H": 0.2934,
+        "H0_Planck_CMB": 0.2403,
+        "w_a": 1.0
+      },
+      "not_computable": [
+        "FRB_DM_excess_vs_IGM",
+        "H0_tension_Carnegie_vs_Planck",
+        "H0_tension_SH0ES_vs_Planck",
+        "Lithium_problem_factor",
+        "S8_tension_Planck_vs_DES_Y3"
+      ]
+    }
+  ]
+}
