@@ -9,12 +9,17 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from prediction_paths import newest_prereg_freeze_path  # noqa: E402
+
 CONTESTED = ROOT / "data" / "contested_observables_closure.json"
-PREREG_FREEZE = ROOT / "predictions" / "toe_prereg_freeze.json"
+PREREG_FREEZE = newest_prereg_freeze_path()
 MARGIN = ROOT / "data" / "benchmark_margin_audit.json"
 OUT_JSON = ROOT / "predictions" / "contested_future_observation_ledger.json"
 OUT_MD = ROOT / "predictions" / "reports" / "CONTESTED_FUTURE_OBSERVATION_LEDGER.md"

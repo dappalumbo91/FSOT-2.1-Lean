@@ -1,6 +1,6 @@
 # Freeze hygiene
 
-These notes sit beside the freeze files. The files they describe were not edited.
+These notes sit beside the freeze files. Most of the files they describe were not edited after they were written. The exception is `predictions/toe_prereg_freeze.json`: commit `0e4e65c8` (2026-09-09) rewrote the `TOE-PREREG-20260806` record in that file in place as `TOE-PREREG-20260909`. The Kaggle copies preserve `TOE-PREREG-20260806` (see "Two mapping freezes").
 
 ## Ledger A hash
 
@@ -31,3 +31,15 @@ No email and no timestamped upload earlier than that git add were found in this 
 `predictions/LEDGER_A_FREEZE.yaml` row `Dark_energy_wa` is **-0.808109771581081** (anchor -0.8081, expression `-gamma*e*phi/pi`). That is the Ledger A closed form under the yaml's AEB2AD header.
 
 They are different objects. The current live closed form is the Ledger A value on pin AEB2AD. The preregistration is the older sector prediction and is not rewritten to match it.
+
+## Freeze rule (approved by Damian Dec 9, 2026)
+
+A sector preregistration freeze may only be made when it is better than the newest freeze. Better means a strictly lower total miss: the sum of z squared over all predictions that carry a z. Exactly equal totals are not better. This rule was approved by Damian Dec 9, 2026. A same-day suffix for the freeze id was declined.
+
+- **Which z.** The z is the repo's own per-observable z, `sigma_equivalent` in `data/contested_observables_closure.json` (`scientific_measurement_lib.sigma_equivalent`: effective error percent divided by reference uncertainty percent). No new z is defined. Observables whose `sigma_equivalent` is null carry no z and are listed in `without_z`.
+- **Stored in each new record.** `total_miss` holds `sum_z2`, `prediction_count` (predictions with a z), `observable_count`, `z_values`, `without_z`, the z source and its LF hash.
+- **Gate.** `freeze_prereg()` in `scripts/build_toe_gap_closure.py` compares the new total with the newest record's. If the new total is not strictly lower, it prints the refusal with both totals, writes nothing, and the rest of the script keeps running. If the newest record's total cannot be established, it refuses and says so. A new freeze with no prediction that carries a z is refused. When the sets of predictions with a z differ, the totals are still compared as they are and the difference is printed.
+- **Older records.** `TOE-PREREG-20260806`, `TOE-PREREG-20260909` and `TOE-PREREG-20261209` do not store `total_miss`, and they were not edited. The gate recomputes an older record's total from its pinned `data/contested_observables_closure.json` only when the working tree file reproduces the pinned hash (raw, LF or CRLF form). `20260806` reproduces (git blob `2f7a903d`). The pin shared by `20260909` and `20261209` (`54c876c1...`) matches no git blob, so their total is not reproducible. Every committed version of that file from `2f7a903d` onward has the same z values.
+- **Totals.** Computed from those committed versions: sum z squared = 1.14426006 over 6 predictions with a z, out of 14 observables. The 6 are H0_Planck_CMB 0.2403, m_H 0.2934, r_c 0.0204, sigma_8 0.004, tau_reion 0.0005, w_a 1.0. The other 8 observables carry no z: H0_tension_SH0ES_vs_Planck, H0_tension_Carnegie_vs_Planck, S8_tension_Planck_vs_DES_Y3, Lithium_problem_factor, FRB_DM_excess_vs_IGM, N_eff, Omega_Lambda, D_H_ratio.
+- **One record per id.** Each record is written to `predictions/toe_prereg_freeze_<id>.json` by exclusive create. If that file exists, nothing is written.
+- **Readers.** `scripts/prediction_paths.py` has `newest_prereg_freeze_path()`, which picks the newest `predictions/toe_prereg_freeze_*.json` by id and falls back to `predictions/toe_prereg_freeze.json`. `evidence_tiers.py`, `held_out_prereg_report.py`, `run_prediction_monitor.py`, `build_contested_future_observation_ledger.py` and the `TOE_PREREG_FREEZE` constant in `prediction_paths.py` use it. `predictions/toe_prereg_freeze.json` stays in place as the `TOE-PREREG-20260909` record.

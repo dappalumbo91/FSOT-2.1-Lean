@@ -22,12 +22,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "vendor"))
 
 from benchmark_margin_lib import is_ledger_b_scale_step  # noqa: E402
+from prediction_paths import newest_prereg_freeze_path  # noqa: E402
 
 DATA = ROOT / "data"
 OUT = DATA / "evidence_tiers.json"
 DOC = ROOT / "docs" / "EVIDENCE_TIERS.md"
 FREEZE_DIR = ROOT / "predictions" / "domain_freezes"
-PREREG = ROOT / "predictions" / "toe_prereg_freeze.json"
+PREREG = newest_prereg_freeze_path()
 EXTENSION = DATA / "extension_folds_derived.json"
 AUTHORITY = ROOT / "vendor" / "fsot_compute.py"
 

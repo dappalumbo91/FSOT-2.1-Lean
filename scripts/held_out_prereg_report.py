@@ -20,9 +20,10 @@ from benchmark_margin_lib import (  # noqa: E402
     recomputed_relative_error_pct,
 )
 from fsot_precision_constants import MAX_SCALAR_ERROR_PCT  # noqa: E402
+from prediction_paths import newest_prereg_freeze_path  # noqa: E402
 
 DATA = ROOT / "data"
-FREEZE = ROOT / "predictions" / "toe_prereg_freeze.json"
+FREEZE = newest_prereg_freeze_path()
 OUT = DATA / "held_out_prereg_report.json"
 PREREG_EVAL = frozenset(
     {

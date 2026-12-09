@@ -22,7 +22,28 @@ PREREG_MANIFEST = PRED / "preregistered_predictions_manifest.yaml"
 MONITOR_REGISTRY = PRED / "prediction_monitor_registry.yaml"
 SECTOR_H0_SEED = PRED / "sector_h0_seed.json"
 EXTERNAL_POINTERS = PRED / "external_data_pointers.json"
-TOE_PREREG_FREEZE = PRED / "toe_prereg_freeze.json"
+TOE_PREREG_FREEZE_LEGACY = PRED / "toe_prereg_freeze.json"
+
+
+def newest_prereg_freeze_path(pred_dir: Path | None = None) -> Path:
+    """Path of the newest sector preregistration freeze record.
+
+    Records are written one per id as ``toe_prereg_freeze_<id>.json`` (for example
+    ``toe_prereg_freeze_20261209.json`` holds TOE-PREREG-20261209). The newest is the
+    one with the greatest id suffix. If none exists, fall back to the legacy
+    ``toe_prereg_freeze.json``. Nothing is written or edited here.
+    """
+    folder = Path(pred_dir) if pred_dir is not None else PRED
+    prefix = "toe_prereg_freeze_"
+    dated = sorted(
+        (path.stem[len(prefix):], path) for path in folder.glob(prefix + "*.json")
+    )
+    if dated:
+        return dated[-1][1]
+    return folder / "toe_prereg_freeze.json"
+
+
+TOE_PREREG_FREEZE = newest_prereg_freeze_path()
 CONTESTED_FUTURE_LEDGER = PRED / "contested_future_observation_ledger.json"
 
 # Generated prediction products

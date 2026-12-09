@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -20,6 +21,7 @@ sys.path.insert(0, str(ROOT / "vendor"))
 
 from fsot_api_predict_lib import domain_scalar, fsot_scaled, make_fsot_record  # noqa: E402
 from fsot_precision_constants import MAX_MEDIAN_ERROR_PCT  # noqa: E402
+from prediction_paths import newest_prereg_freeze_path  # noqa: E402
 
 OUT_REPORT = ROOT / "data" / "toe_gap_closure_report.json"
 OUT_DYN_BENCH = ROOT / "data" / "toe_dynamics_benchmark.json"
@@ -28,7 +30,6 @@ OUT_GR_SM_BENCH = ROOT / "data" / "toe_gr_sm_deep_benchmark.json"
 OUT_FORCE_MANIFEST = ROOT / "data" / "toe_force_package_manifest.json"
 OUT_CKM_BENCH = ROOT / "data" / "toe_ckm_pmns_benchmark.json"
 OUT_CONTESTED = ROOT / "data" / "toe_contested_sector_refresh.json"
-OUT_PREREG_FREEZE = ROOT / "predictions" / "toe_prereg_freeze.json"
 STUMPED_REF = ROOT / "data" / "stumped_observables_reference.json"
 PREREG_MANIFEST = ROOT / "predictions" / "preregistered_predictions_manifest.yaml"
 ONTOLOGY = ROOT / "data" / "foundational_ontology_axioms.yaml"
@@ -63,6 +64,116 @@ def _line_ending_kind(data: bytes) -> str:
     if len(kinds) == 1:
         return kinds[0]
     return "mixed"
+
+
+# --- Freeze rule (approved by Damian Dec 9, 2026) -----------------------------------
+# A new freeze may only be made when it is better than the newest freeze. Better means a
+# strictly lower total miss: the sum of z^2 over all predictions that carry a z. The z is the
+# repo's own per-observable z, `sigma_equivalent` in data/contested_observables_closure.json
+# (scientific_measurement_lib.sigma_equivalent: effective error % / reference uncertainty %).
+# No new z is defined here. Exactly equal totals are not better.
+MISS_Z_SOURCE = "data/contested_observables_closure.json"
+MISS_Z_SOURCE_NOTE = (
+    "observables[].sigma_equivalent in data/contested_observables_closure.json "
+    "(scientific_measurement_lib.sigma_equivalent = effective error % / reference uncertainty %). "
+    "Observables with sigma_equivalent null carry no z and are listed in without_z."
+)
+MISS_RULE_NOTE = (
+    "Approved by Damian Dec 9, 2026: a freeze may only be made when its total miss, the sum of "
+    "z^2 over all predictions that carry a z, is strictly lower than the newest freeze's. "
+    "Equal totals are not better."
+)
+
+
+def total_miss_from_closure_bytes(raw: bytes) -> dict:
+    """Sum of z^2 over the observables that carry a sigma_equivalent, from the z-source bytes."""
+    doc = json.loads(raw.decode("utf-8"))
+    z_values: dict[str, float] = {}
+    without_z: list[str] = []
+    for obs in doc.get("observables") or []:
+        name = str(obs.get("name"))
+        z = obs.get("sigma_equivalent")
+        if isinstance(z, (int, float)) and not isinstance(z, bool) and math.isfinite(z):
+            z_values[name] = float(z)
+        else:
+            without_z.append(name)
+    return {
+        "sum_z2": math.fsum(z * z for z in z_values.values()),
+        "prediction_count": len(z_values),
+        "observable_count": len(z_values) + len(without_z),
+        "z_values": z_values,
+        "without_z": without_z,
+        "z_source": MISS_Z_SOURCE,
+        "z_source_definition": MISS_Z_SOURCE_NOTE,
+        "z_source_sha256_lf": hashlib.sha256(_lf_bytes(raw)).hexdigest(),
+        "rule": MISS_RULE_NOTE,
+    }
+
+
+def record_total_miss(record: dict, root: Path | None = None) -> tuple[dict | None, str]:
+    """Total miss of an existing freeze record and how it was obtained.
+
+    Uses the record's own stored total_miss when present. Older records lack it, so it is
+    recomputed from their pinned z-source file, but only when that file in the working tree
+    reproduces the pinned hash (raw, LF-normalized, or CRLF form). Otherwise returns
+    (None, reason) and the total is reported as not reproducible.
+    """
+    base = root or ROOT
+    stored = record.get("total_miss")
+    if isinstance(stored, dict) and isinstance(stored.get("sum_z2"), (int, float)):
+        return stored, "stored in the record"
+    pin = next((f for f in record.get("files") or [] if f.get("path") == MISS_Z_SOURCE), None)
+    if pin is None:
+        return None, f"record does not pin {MISS_Z_SOURCE}"
+    path = base / MISS_Z_SOURCE
+    if not path.is_file():
+        return None, f"{MISS_Z_SOURCE} is missing"
+    raw = path.read_bytes()
+    lf = _lf_bytes(raw)
+    forms = {
+        hashlib.sha256(raw).hexdigest(),
+        hashlib.sha256(lf).hexdigest(),
+        hashlib.sha256(lf.replace(b"\n", b"\r\n")).hexdigest(),
+    }
+    want = {pin.get("sha256"), pin.get("sha256_lf")} - {None}
+    if not (want & forms):
+        return None, (
+            f"pinned {MISS_Z_SOURCE} ({str(pin.get('sha256'))[:12]}) cannot be reproduced "
+            "from the working tree"
+        )
+    return total_miss_from_closure_bytes(raw), "recomputed from the pinned content"
+
+
+def _miss_set_difference(new: dict, old: dict | None) -> str:
+    if not old or "z_values" not in old:
+        return "set comparison unavailable (older record lists no per-prediction z)"
+    nz, oz = set(new["z_values"]), set(old["z_values"])
+    added, removed = sorted(nz - oz), sorted(oz - nz)
+    if not added and not removed:
+        return f"same {len(nz)} predictions carry a z in both"
+    return f"set differs: only in new {added}; only in newest {removed}"
+
+
+def freeze_gate(new_miss: dict, newest_record: dict, root: Path | None = None) -> tuple[bool, str]:
+    """Apply the freeze rule. Returns (allowed, message). Strictly lower total miss is required."""
+    if new_miss["prediction_count"] == 0:
+        return False, "the new freeze has no prediction with a z, so its total miss cannot be computed"
+    old_miss, how = record_total_miss(newest_record, root)
+    new_total = new_miss["sum_z2"]
+    if old_miss is None:
+        return False, (
+            f"new total miss (sum z^2) = {new_total!r} over {new_miss['prediction_count']} predictions; "
+            f"newest freeze {newest_record.get('freeze_id')} total miss is not reproducible ({how}), "
+            "so the new freeze cannot be shown to be better"
+        )
+    old_total = float(old_miss["sum_z2"])
+    diff = _miss_set_difference(new_miss, old_miss if "z_values" in old_miss else None)
+    msg = (
+        f"new total miss (sum z^2) = {new_total!r} over {new_miss['prediction_count']} predictions; "
+        f"newest freeze {newest_record.get('freeze_id')} total miss = {old_total!r} over "
+        f"{old_miss.get('prediction_count')} predictions ({how}); {diff}"
+    )
+    return new_total < old_total, msg
 
 
 def _display_path(path: Path) -> str:
@@ -662,9 +773,12 @@ def freeze_prereg() -> dict:
         ROOT / "predictions" / "external_data_pointers.json",
     ]
     frozen = []
+    miss_raw: bytes | None = None
     for path in files:
         if path.exists():
             raw = path.read_bytes()
+            if path == ROOT / MISS_Z_SOURCE:
+                miss_raw = raw
             frozen.append(
                 {
                     "path": str(path.relative_to(ROOT)).replace("\\", "/"),
@@ -798,6 +912,17 @@ def freeze_prereg() -> dict:
         "files": frozen,
         "bundle_sha256": None,
     }
+    slate["total_miss"] = (
+        total_miss_from_closure_bytes(miss_raw)
+        if miss_raw is not None
+        else {
+            "sum_z2": None,
+            "prediction_count": 0,
+            "z_source": MISS_Z_SOURCE,
+            "rule": MISS_RULE_NOTE,
+            "note": f"{MISS_Z_SOURCE} was not found; no z available",
+        }
+    )
     slate["line_ending_note"] = (
         "Each files[] pin records line_ending, the line ending of the bytes sha256 was "
         "taken over (lf, crlf, cr, mixed, or none), and sha256_lf, the SHA-256 of the same "
@@ -807,6 +932,23 @@ def freeze_prereg() -> dict:
     body = json.dumps({k: v for k, v in slate.items() if k != "bundle_sha256"}, sort_keys=True, allow_nan=False).encode()
     slate["bundle_sha256"] = hashlib.sha256(body).hexdigest()
     out_path = _prereg_freeze_record_path(slate["freeze_id"])
+    if out_path.exists():
+        print(
+            f"  prereg freeze record {_display_path(out_path)} already exists; "
+            "not overwritten. A new freeze needs a new freeze_id."
+        )
+        return json.loads(out_path.read_text(encoding="utf-8"))
+    newest_path = newest_prereg_freeze_path(ROOT / "predictions")
+    if newest_path.is_file():
+        newest_record = json.loads(newest_path.read_text(encoding="utf-8"))
+        allowed, gate_msg = freeze_gate(slate["total_miss"], newest_record)
+        if not allowed:
+            print(
+                f"  prereg freeze {slate['freeze_id']} REFUSED, not better than the newest freeze "
+                f"({_display_path(newest_path)}): {gate_msg}."
+            )
+            return newest_record
+        print(f"  prereg freeze {slate['freeze_id']} is better than the newest freeze: {gate_msg}.")
     try:
         # Exclusive create: never overwrite an existing freeze record.
         with open(out_path, "xb") as fh:
@@ -916,7 +1058,7 @@ def evaluate_t_criteria(
         },
         "T5_prereg_freeze": {
             "pass": t5_ok,
-            "artifact": "predictions/toe_prereg_freeze.json",
+            "artifact": _display_path(newest_prereg_freeze_path(ROOT / "predictions")),
             "bundle_sha256": prereg.get("bundle_sha256"),
         },
         "T6_falsification": {
@@ -1137,7 +1279,7 @@ def main() -> int:
             "gr_sm_deep_benchmark": str(OUT_GR_SM_BENCH.relative_to(ROOT)).replace("\\", "/"),
             "force_package_manifest": str(OUT_FORCE_MANIFEST.relative_to(ROOT)).replace("\\", "/"),
             "contested_refresh": str(OUT_CONTESTED.relative_to(ROOT)).replace("\\", "/"),
-            "prereg_freeze": str(OUT_PREREG_FREEZE.relative_to(ROOT)).replace("\\", "/"),
+            "prereg_freeze": _display_path(newest_prereg_freeze_path(ROOT / "predictions")),
             "dynamics_module": "vendor/fsot_dynamics.py",
             "gr_sm_module": "vendor/fsot_gr_sm.py",
             "ckm_pmns_benchmark": str(OUT_CKM_BENCH.relative_to(ROOT)).replace("\\", "/")
