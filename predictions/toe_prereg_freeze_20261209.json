@@ -1,0 +1,217 @@
+{
+  "freeze_id": "TOE-PREREG-20261209",
+  "frozen_at": "2026-12-09T17:46:25.472671+00:00",
+  "review_horizon": "2027-06-30",
+  "predata_risk_doc": "docs/PREDATA_RISK.md",
+  "discipline": "ZERO free parameters. Pin D1D38A. Predictions frozen before decisive surveys (DESI/Euclid/Rubin/CMB-S4 class). Retuning requires new freeze_id.",
+  "global_kill": "If >25% of extension domains fail pooled \u22640.5% on next full benchmark refresh, downgrade empirical_accuracy_closure verdict.",
+  "sector_predictions": [
+    {
+      "id": "PRED-H0-bridge",
+      "fsot_predicted": 70.75,
+      "unit": "km/s/Mpc",
+      "kill": "not_between_67.4_and_73.04",
+      "future_survey": "SH0ES/JWST/Carnegie local distance ladder refresh"
+    },
+    {
+      "id": "PRED-S8",
+      "fsot_predicted": 0.805,
+      "unit": "S8",
+      "kill": "outside_planck_des_band",
+      "future_survey": "DES Y3/Y6 + Euclid weak lensing"
+    },
+    {
+      "id": "PRED-wa",
+      "fsot_predicted": -1.018,
+      "unit": "w_a",
+      "kill": "desi_3sigma_exclusion",
+      "future_survey": "DESI DR2+/DR3 BAO + Euclid BAO"
+    },
+    {
+      "id": "PRED-Neffective",
+      "fsot_predicted": 3.046,
+      "unit": "N_eff",
+      "kill": "cmb_3sigma_exclusion",
+      "future_survey": "CMB-S4 / Simons Observatory N_eff"
+    },
+    {
+      "id": "PRED-mH",
+      "fsot_predicted": 125.25,
+      "unit": "GeV",
+      "kill": "pdg_update_outside_0_5pct",
+      "future_survey": "PDG Higgs mass combination update"
+    },
+    {
+      "id": "PRED-sigma8-central",
+      "fsot_predicted": 0.8111,
+      "unit": "sigma8",
+      "kill": "outside_0_5pct_of_frozen_central_when_next_lensing_release",
+      "future_survey": "Euclid + LSST year-1 sigma8"
+    },
+    {
+      "id": "PRED-Omega-Lambda",
+      "fsot_predicted": 0.6847,
+      "unit": "dimensionless",
+      "kill": "outside_0_5pct_of_frozen_central",
+      "future_survey": "combined BAO+CMB Omega_Lambda posterior"
+    },
+    {
+      "id": "PRED-tau-reion",
+      "fsot_predicted": 0.0544,
+      "unit": "tau",
+      "kill": "outside_0_5pct_of_frozen_central",
+      "future_survey": "CMB polarization reionization optical depth"
+    },
+    {
+      "id": "PRED-H0-Planck-sector",
+      "fsot_predicted": 67.4,
+      "unit": "km/s/Mpc",
+      "kill": "cmb_only_H0_outside_0_5pct_of_67_4",
+      "future_survey": "Planck-class CMB-only H0 reanalysis"
+    },
+    {
+      "id": "PRED-cusp-core-rc",
+      "fsot_predicted": 0.6,
+      "unit": "kpc",
+      "kill": "fornax_class_core_radius_outside_0_5pct_band",
+      "future_survey": "dwarf spheroidal kinematic core-radius campaigns"
+    },
+    {
+      "id": "PRED-lithium-factor",
+      "fsot_predicted": 3.0,
+      "unit": "underproduction_factor",
+      "kill": "bbn_lithium_gap_factor_outside_10pct_of_3",
+      "future_survey": "BBN abundance reanalysis + metal-poor star Li"
+    },
+    {
+      "id": "PRED-FRB-DM-excess",
+      "fsot_predicted": 200.0,
+      "unit": "pc_cm3_excess",
+      "kill": "chime_class_dm_excess_outside_0_5pct_of_200",
+      "future_survey": "CHIME/FRB high-DM catalog refresh"
+    },
+    {
+      "id": "PRED-DarkEnergy-CPL-wa-sign",
+      "fsot_predicted": -1.018,
+      "unit": "w_a",
+      "kill": "wa_sign_flip_or_3sigma_from_frozen",
+      "future_survey": "DESI+Euclid joint CPL (w0,wa) posterior",
+      "note": "Worst-green cosmology sector Dark_Energy_CPL remains \u22640.5%; this freezes the differentiator vs LCDM wa=0."
+    },
+    {
+      "id": "PRED-Zebrafish-panel-hold",
+      "fsot_predicted": 0.358,
+      "unit": "pooled_median_error_pct_upper_watch",
+      "kill": "zebrafish_predictive_panel_exceeds_0_5pct_on_refresh",
+      "future_survey": "next open zebrafish developmental atlas refresh",
+      "note": "Worst-green empirical panel watch (not a free parameter)."
+    }
+  ],
+  "supersedes": {
+    "freeze_id": "TOE-PREREG-20260909",
+    "file": "predictions/toe_prereg_freeze.json",
+    "also_older": "TOE-PREREG-20260806 (kaggle/fsot-prediction-monitor/{dataset,kernel}/toe_prereg_freeze.json)",
+    "note": "The older freeze records are not edited or deleted."
+  },
+  "reason": "citation corrections verified against primary sources; values unchanged; approved by Damian 2026-12-09",
+  "change": {
+    "file": "data/toe_contested_sector_refresh.json",
+    "fields": "reference and url of the alpha_inv, m_h and d_h rows (records and material_records); no measured, computed, error or gate value changed",
+    "alpha_inv": "CODATA fine-structure constant inverse -> CODATA 2018 (NIST SP 959 wallet card); 137.035999084 is the 2018 value; CODATA 2022 prints 137.035 999 177(21)",
+    "m_h": "PDG Higgs boson mass -> PDG 2022 (Workman et al., PTEP 2022, 083C01), 125.25 +- 0.17 GeV",
+    "d_h": "Cooke et al. BBN deuterium -> PDG 2024 BBN review Eq. (24.2), D/H|p x 10^6 = 25.47 +- 0.29; Cooke, Pettini & Steidel 2018 print 2.527 +- 0.030 x 10^-5",
+    "sha256_before": "650d272a8920990df654e2b58607fa97e1cded928eb41d1ad8e43adfe0f59922",
+    "sha256_after": "b5fde3b3cd46ddcef4036244942770dc6435a09b720e41c21a26b178ce2b9513",
+    "sha256_before_note": "The file hash before this change (650d272a...) already matched none of the earlier pins: TOE-PREREG-20260806 pinned 9d8a3b69bb1cdd9d9b3aab1fb5a7e6accac0480bea81dd190b88b5032ad0bb35 and TOE-PREREG-20260909 pinned 946ddfa983455c0d24385fbcb5f95d73ddfd3ffb440699b51a445b1c798eedf7."
+  },
+  "not_repinned": {
+    "note": "Only the corrected file is re-pinned. These files were already listed in TOE-PREREG-20260909 with a sha256 that no longer matches the file at the parent commit 9137310; they are carried over unchanged and not re-pinned here.",
+    "paths": [
+      "predictions/preregistered_predictions_manifest.yaml",
+      "data/stumped_observables_reference.json",
+      "data/falsification_registry_closure.json",
+      "data/contested_observables_closure.json",
+      "predictions/contested_future_observation_ledger.json",
+      "predictions/h0_multi_tool_predictions.json",
+      "predictions/h0_sightline_predictions.json",
+      "predictions/cchp_trgb_sightline_predictions.json",
+      "predictions/nearest_data_drop_ranking.json",
+      "predictions/domain_prediction_atlas.json",
+      "predictions/external_data_pointers.json"
+    ]
+  },
+  "no_rescoring": "No gate, tolerance, scoring rule or sector prediction was changed; nothing was re-scored or run against the board.",
+  "files": [
+    {
+      "path": "predictions/preregistered_predictions_manifest.yaml",
+      "sha256": "903c8ce2e485836f1c987f9623bc98c995e36a52adc17eda1296adb7f5181f81",
+      "bytes": 38336
+    },
+    {
+      "path": "data/stumped_observables_reference.json",
+      "sha256": "a0970161bbacd96a97071cba74c9864b1c7dd62afbbf1eb5893eb96a06b6e193",
+      "bytes": 4595
+    },
+    {
+      "path": "data/preregistered_open_science_holdouts.yaml",
+      "sha256": "e7f3e0ad416e109ac460b780e750ad4bdece8011d91130e5bdace91b9b5ec1bd",
+      "bytes": 3177
+    },
+    {
+      "path": "data/falsification_registry_closure.json",
+      "sha256": "b375bc98e01731d0be49a348c4cd4edf2fdd7c9c5d1de285e0d43d895350faa5",
+      "bytes": 54947
+    },
+    {
+      "path": "data/contested_observables_closure.json",
+      "sha256": "54c876c157758539128a01c567fe387ed9a02479b2805d9d0ef40f0896eb9d79",
+      "bytes": 8865
+    },
+    {
+      "path": "data/toe_contested_sector_refresh.json",
+      "sha256": "b5fde3b3cd46ddcef4036244942770dc6435a09b720e41c21a26b178ce2b9513",
+      "bytes": 25258
+    },
+    {
+      "path": "predictions/contested_future_observation_ledger.json",
+      "sha256": "86c2b4dd6099b43c9462b88fad2a9825ba9f1ba62225d80ff4c0302e01032106",
+      "bytes": 6295
+    },
+    {
+      "path": "predictions/h0_multi_tool_predictions.json",
+      "sha256": "298c71f155153ece68fdccffb3596f4ab60bfeba502ff3972393da76a7e415fc",
+      "bytes": 18108
+    },
+    {
+      "path": "predictions/h0_sightline_predictions.json",
+      "sha256": "1e050028958296538ccacf9c83bb7373985f191559dc4035b5525cbdda17ac27",
+      "bytes": 19328
+    },
+    {
+      "path": "predictions/cchp_trgb_sightline_predictions.json",
+      "sha256": "aab900712686542744c43cae180711df85c7564a4eb589ac59ef5e19f276dc36",
+      "bytes": 17923
+    },
+    {
+      "path": "predictions/nearest_data_drop_ranking.json",
+      "sha256": "3586460929b11ebbc1351b3d7200af24af0ac25248af4c0a5cfa3977a50826df",
+      "bytes": 8147
+    },
+    {
+      "path": "predictions/domain_prediction_atlas.json",
+      "sha256": "f4bae6be4ac313645ffebdd1fd9716dd1873920d1a16d7e2e2b56c5ee8a8631f",
+      "bytes": 1334349
+    },
+    {
+      "path": "predictions/sector_h0_seed.json",
+      "sha256": "993576c177bdde4dd21db484c45e32356ad7ac94f6f72ac2ebc69888c18ddd84",
+      "bytes": 7698
+    },
+    {
+      "path": "predictions/external_data_pointers.json",
+      "sha256": "1196ab615bd7105071a88b61c06bb81dd842942eb9b6cda768c9260f0a027fa7",
+      "bytes": 838
+    }
+  ],
+  "bundle_sha256": "02591a540c3fbd70b090820d81af9a46a0d45e6ad24d95d183441e9770899730"
+}

@@ -142,8 +142,8 @@ def literature_anchor_table() -> list[dict]:
             "id": "m_h",
             "measured": 125.25,
             "unit": "GeV",
-            "reference": "PDG Higgs boson mass",
-            "url": "https://pdg.lbl.gov/",
+            "reference": "PDG 2022 (Workman et al., Prog. Theor. Exp. Phys. 2022, 083C01): m_H = 125.25 ± 0.17 GeV",
+            "url": "https://pdg.lbl.gov/2022/tables/rpp2022-sum-gauge-higgs-bosons.pdf",
             "domain": "Particle_Physics",
         },
         {
@@ -158,8 +158,8 @@ def literature_anchor_table() -> list[dict]:
             "id": "d_h",
             "measured": 2.547e-5,
             "unit": "D/H",
-            "reference": "Cooke et al. BBN deuterium",
-            "url": "https://arxiv.org/abs/1710.11129",
+            "reference": "PDG 2024 BBN review (Fields, Molaro & Sarkar), Eq. (24.2): D/H|p × 10^6 = 25.47 ± 0.29",
+            "url": "https://pdg.lbl.gov/2024/reviews/rpp2024-rev-bbang-nucleosynthesis.pdf",
             "domain": "Cosmology",
         },
         {
@@ -182,8 +182,8 @@ def literature_anchor_table() -> list[dict]:
             "id": "alpha_inv",
             "measured": 137.035999084,
             "unit": "1",
-            "reference": "CODATA fine-structure constant inverse",
-            "url": "https://physics.nist.gov/cuu/Constants/",
+            "reference": "CODATA 2018 (NIST SP 959 wallet card; Tiesinga et al., Rev. Mod. Phys. 93, 025010): α⁻¹ = 137.035 999 084(21)",
+            "url": "https://physics.nist.gov/cuu/pdf/wallet_2018.pdf",
             "domain": "Quantum_Mechanics",
         },
         {
